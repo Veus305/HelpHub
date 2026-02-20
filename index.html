@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HelpHub — Xenon Interface</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:ital,wght@0,300;0,400;0,600;1,300&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --plasma: #00fff7;
+            --plasma-dim: #00fff740;
+            --plasma-glow: #00fff720;
+            --xenon: #7b2fff;
+            --xenon-dim: #7b2fff40;
+            --void: #020408;
+            --deep: #060d14;
+            --surface: #0a1520;
+            --surface2: #0d1f30;
+            --bio: #39ff14;
+            --bio-dim: #39ff1430;
+            --warning: #ff6b00;
+            --text: #c8e8f0;
+            --text-dim: #4a7a8a;
+            --grid-color: #00fff708;
+            --scanline: rgba(0, 255, 247, 0.03);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'Exo 2', sans-serif;
+            background: var(--void);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+            cursor: none;
+        }
+
+        /* ===== CUSTOM CURSOR ===== */
+        .cursor-core {
+            position: fixed;
+            width: 8px; height: 8px;
+            background: var(--plasma);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 12px var(--plasma), 0 0 24px var(--plasma-dim);
+            transition: transform 0.05s;
+        }
+        .cursor-ring {
+            position: fixed;
+            width: 32px; height: 32px;
+            border: 1px solid var(--plasma-dim);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9998;
+            transform: translate(-50%, -50%);
+            transition: width 0.2s, height 0.2s, transform 0.12s;
+        }
+
+        /* ===== ANIMATED SPACE CANVAS ===== */
+        #space-canvas {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+        }
+
+        /* ===== GRID OVERLAY ===== */
+        .grid-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            background-image:
+                linear-gradient(var(--grid-color) 1px, transparent 1px),
+                linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+            background-size: 60px 60px;
+            animation: grid-drift 40s linear infinite;
+        }
+        @keyframes grid-drift {
+            0% { background-position: 0 0; }
+            100% { background-position: 60px 60px; }
+        }
+
+        /* ===== SCANLINES ===== */
+        .scanlines {
+            position: fixed;
+            inset: 0;
+            z-index: 2;
+            background: repeating-linear-gradient(
+                0deg,
+                var(--scanline) 0px,
+                transparent 1px,
+                transparent 3px
+            );
+            pointer-events: none;
+        }
+
+        /* ===== HEADER ===== */
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: linear-gradient(180deg, #020408f0 0%, #020408cc 100%);
+            border-bottom: 1px solid var(--plasma-dim);
+            backdrop-filter: blur(20px);
+            padding: 0 2rem;
+            display: flex;
+            align-items: center;
+            height: 70px;
+            box-shadow: 0 0 40px var(--plasma-glow), inset 0 -1px 0 var(--plasma-dim);
+        }
+
+        .header-content {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .logo-cluster {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .logo-hexagon {
+            width: 42px; height: 42px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .logo-hexagon svg {
+            position: absolute;
+            width: 100%; height: 100%;
+            animation: hex-spin 8s linear infinite;
+        }
+
+        @keyframes hex-spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .logo-inner {
+            width: 12px; height: 12px;
+            background: var(--plasma);
+            border-radius: 50%;
+            box-shadow: 0 0 16px var(--plasma);
+            z-index: 1;
+            animation: pulse-core 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse-core {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 16px var(--plasma); }
+            50% { transform: scale(1.3); box-shadow: 0 0 28px var(--plasma), 0 0 50px var(--plasma-dim); }
+        }
+
+        .logo-text {
+            font-family: 'Orbitron', monospace;
+            font-size: 1.4rem;
+            font-weight: 900;
+            letter-spacing: 0.2em;
+            color: var(--plasma);
+            text-shadow: 0 0 20px var(--plasma), 0 0 40px var(--plasma-dim);
+        }
+
+        .logo-sub {
+            font-size: 0.6rem;
+            letter-spacing: 0.4em;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            margin-top: -4px;
+        }
+
+        /* ===== STATUS INDICATORS ===== */
+        .status-bar {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            font-family: 'Orbitron', monospace;
+            font-size: 0.65rem;
+            color: var(--text-dim);
+        }
+
+        .status-dot {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .dot {
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            background: var(--bio);
+            box-shadow: 0 0 8px var(--bio);
+            animation: blink 1.5s ease-in-out infinite;
+        }
+
+        .dot.warning { background: var(--warning); box-shadow: 0 0 8px var(--warning); }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        /* ===== THEME TOGGLE ===== */
+        .theme-toggle {
+            font-family: 'Orbitron', monospace;
+            font-size: 0.65rem;
+            letter-spacing: 0.1em;
+            padding: 0.5rem 1rem;
+            background: transparent;
+            color: var(--plasma);
+            border: 1px solid var(--plasma-dim);
+            border-radius: 3px;
+            cursor: none;
+            transition: all 0.3s;
+            text-transform: uppercase;
+        }
+
+        .theme-toggle:hover {
+            background: var(--plasma-glow);
+            box-shadow: 0 0 20px var(--plasma-dim);
+        }
+
+        /* ===== NAV ===== */
+        nav {
+            position: sticky;
+            top: 70px;
+            z-index: 90;
+            background: #020408e0;
+            border-bottom: 1px solid var(--xenon-dim);
+            backdrop-filter: blur(20px);
+            padding: 0 2rem;
+        }
+
+        nav ul {
+            display: flex;
+            align-items: center;
+            list-style: none;
+            height: 52px;
+            gap: 0;
+        }
+
+        nav a {
+            display: block;
+            padding: 0 1.4rem;
+            height: 52px;
+            line-height: 52px;
+            font-family: 'Orbitron', monospace;
+            font-size: 0.7rem;
+            letter-spacing: 0.15em;
+            color: var(--text-dim);
+            text-decoration: none;
+            text-transform: uppercase;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        nav a::after {
+            content: '';
+            position: absolute;
+            bottom: 0; left: 50%; right: 50%;
+            height: 2px;
+            background: var(--plasma);
+            box-shadow: 0 0 8px var(--plasma);
+            transition: all 0.3s;
+        }
+
+        nav a:hover {
+            color: var(--plasma);
+        }
+
+        nav a:hover::after {
+            left: 0; right: 0;
+        }
+
+        /* Dropdown */
+        .dropdown { position: relative; }
+
+        .dropdown-content {
+            display: none;
+            position: absolute;
+            top: 100%;
+            left: 0;
+            min-width: 280px;
+            background: #020408f8;
+            border: 1px solid var(--plasma-dim);
+            border-top: none;
+            backdrop-filter: blur(30px);
+            z-index: 200;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.8), 0 0 40px var(--plasma-glow);
+        }
+
+        .dropdown:hover .dropdown-content { display: block; }
+
+        .dropdown-content a {
+            height: auto;
+            line-height: 1;
+            padding: 0.85rem 1.4rem;
+            border-bottom: 1px solid var(--xenon-dim);
+            font-size: 0.65rem;
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+
+        .dropdown-content a::before {
+            content: '◆';
+            font-size: 0.4rem;
+            color: var(--plasma-dim);
+            transition: color 0.3s;
+        }
+
+        .dropdown-content a:hover::before { color: var(--plasma); }
+        .dropdown-content a::after { display: none; }
+
+        /* ===== HERO SECTION ===== */
+        .hero {
+            position: relative;
+            z-index: 10;
+            padding: 5rem 2rem 3rem;
+            text-align: center;
+        }
+
+        .hero-tag {
+            font-family: 'Orbitron', monospace;
+            font-size: 0.65rem;
+            letter-spacing: 0.5em;
+            color: var(--xenon);
+            text-transform: uppercase;
+            margin-bottom: 1.5rem;
+            animation: fade-in 1s ease forwards;
+        }
+
+        .hero h1 {
+            font-family: 'Orbitron', monospace;
+            font-size: clamp(2.5rem, 6vw, 4.5rem);
+            font-weight: 900;
+            line-height: 1.1;
+            color: #fff;
+            text-shadow: 0 0 60px var(--plasma-dim);
+            margin-bottom: 1rem;
+            animation: slide-up 1s ease forwards;
+        }
+
+        .hero h1 span {
+            color: var(--plasma);
+            text-shadow: 0 0 30px var(--plasma), 0 0 60px var(--plasma-dim);
+        }
+
+        .hero p {
+            font-size: 1rem;
+            color: var(--text-dim);
+            max-width: 500px;
+            margin: 0 auto 2.5rem;
+            line-height: 1.8;
+            font-weight: 300;
+            animation: fade-in 1.3s ease forwards;
+        }
+
+        .hero-actions {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            flex-wrap: wrap;
+            animation: fade-in 1.5s ease forwards;
+        }
+
+        .btn-primary {
+            font-family: 'Orbitron', monospace;
+            font-size: 0.75rem;
+            letter-spacing: 0.2em;
+            padding: 0.9rem 2rem;
+            background: var(--plasma);
+            color: var(--void);
+            border: none;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.6rem;
+            cursor: none;
+            transition: all 0.3s;
+            clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 0 30px var(--plasma), 0 0 60px var(--plasma-dim);
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            font-family: 'Orbitron', monospace;
+            font-size: 0.75rem;
+            letter-spacing: 0.2em;
+            padding: 0.9rem 2rem;
+            background: transparent;
+            color: var(--plasma);
+            border: 1px solid var(--plasma-dim);
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.6rem;
+            cursor: none;
+            transition: all 0.3s;
+            clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+            text-transform: uppercase;
+        }
+
+        .btn-secondary:hover {
+            background: var(--plasma-glow);
+            box-shadow: 0 0 20px var(--plasma-dim);
+        }
+
+        /* ===== MAIN CONTENT ===== */
+        main {
+            position: relative;
+            z-index: 10;
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 2rem 1.5rem 4rem;
+        }
+
+        /* ===== SECTION HEADER ===== */
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 2.5rem;
+        }
+
+        .section-line {
+            flex: 1;
+            height: 1px;
+            background: linear-gradient(90deg, var(--plasma-dim), transparent);
+        }
+
+        .section-line.right {
+            background: linear-gradient(90deg, transparent, var(--plasma-dim));
+        }
+
+        .section-title {
+            font-family: 'Orbitron', monospace;
+            font-size: 0.7rem;
+            letter-spacing: 0.4em;
+            color: var(--plasma);
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        /* ===== FUNDRAISER CARD ===== */
+        .fundraiser {
+            position: relative;
+            background: linear-gradient(135deg, var(--surface) 0%, var(--surface2) 100%);
+            border: 1px solid var(--plasma-dim);
+            border-radius: 0;
+            padding: 0;
+            margin-bottom: 2.5rem;
+            overflow: hidden;
+            transition: all 0.4s;
+            clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px));
+            animation: card-in 0.8s ease forwards;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        .fundraiser:nth-child(1) { animation-delay: 0.1s; }
+        .fundraiser:nth-child(2) { animation-delay: 0.2s; }
+        .fundraiser:nth-child(3) { animation-delay: 0.3s; }
+
+        @keyframes card-in {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .fundraiser::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--plasma), transparent);
+            animation: scan-line 4s ease-in-out infinite;
+        }
+
+        @keyframes scan-line {
+            0% { transform: translateX(-100%); opacity: 0; }
+            30% { opacity: 1; }
+            70% { opacity: 1; }
+            100% { transform: translateX(100%); opacity: 0; }
+        }
+
+        .fundraiser::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, var(--plasma-glow) 0%, transparent 50%);
+            opacity: 0;
+            transition: opacity 0.4s;
+            pointer-events: none;
+        }
+
+        .fundraiser:hover {
+            border-color: var(--plasma-dim);
+            box-shadow: 0 0 40px var(--plasma-glow), 0 20px 60px rgba(0,0,0,0.6);
+            transform: translateY(-4px);
+        }
+
+        .fundraiser:hover::after { opacity: 1; }
+
+        /* Corner decorations */
+        .corner {
+            position: absolute;
+            width: 20px; height: 20px;
+            border-color: var(--plasma);
+            border-style: solid;
+            opacity: 0.6;
+        }
+
+        .corner.tl { top: 8px; left: 8px; border-width: 1px 0 0 1px; }
+        .corner.tr { top: 8px; right: 8px; border-width: 1px 1px 0 0; }
+        .corner.bl { bottom: 8px; left: 8px; border-width: 0 0 1px 1px; }
+        .corner.br { bottom: 8px; right: 8px; border-width: 0 1px 1px 0; }
+
+        /* Card inner layout */
+        .card-head {
+            padding: 1.8rem 2rem 1rem;
+            border-bottom: 1px solid var(--xenon-dim);
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+
+        .card-category {
+            font-family: 'Orbitron', monospace;
+            font-size: 0.6rem;
+            letter-spacing: 0.3em;
+            color: var(--xenon);
+            text-transform: uppercase;
+            margin-bottom: 0.6rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .card-category::before {
+            content: '';
+            display: inline-block;
+            width: 20px; height: 1px;
+            background: var(--xenon);
+        }
+
+        .fundraiser h2 {
+            font-family: 'Orbitron', monospace;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #fff;
+            letter-spacing: 0.05em;
+        }
+
+        .urgency-badge {
+            flex-shrink: 0;
+            font-family: 'Orbitron', monospace;
+            font-size: 0.55rem;
+            letter-spacing: 0.2em;
+            padding: 0.4rem 0.8rem;
+            background: var(--bio-dim);
+            color: var(--bio);
+            border: 1px solid #39ff1450;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .card-body {
+            padding: 1.5rem 2rem;
+        }
+
+        .fundraiser p {
+            line-height: 1.8;
+            color: var(--text);
+            font-size: 0.9rem;
+            font-weight: 300;
+            margin-bottom: 1rem;
+        }
+
+        /* Progress bar */
+        .progress-wrap {
+            margin: 1.5rem 0;
+        }
+
+        .progress-meta {
+            display: flex;
+            justify-content: space-between;
+            font-family: 'Orbitron', monospace;
+            font-size: 0.6rem;
+            letter-spacing: 0.1em;
+            color: var(--text-dim);
+            margin-bottom: 0.5rem;
+        }
+
+        .progress-meta .raised { color: var(--plasma); }
+
+        .progress-track {
+            height: 4px;
+            background: var(--surface2);
+            border: 1px solid var(--xenon-dim);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--xenon), var(--plasma));
+            box-shadow: 0 0 12px var(--plasma);
+            transition: width 1.5s ease;
+            position: relative;
+        }
+
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            right: 0; top: 0; bottom: 0;
+            width: 20px;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4));
+            animation: shimmer 1.5s ease-in-out infinite;
+        }
+
+        @keyframes shimmer {
+            0%, 100% { opacity: 0; }
+            50% { opacity: 1; }
+        }
+
+        /* Donate panel */
+        .donate-panel {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 1rem;
+            background: linear-gradient(135deg, #0a1520 0%, #060d14 100%);
+            border: 1px solid var(--plasma-dim);
+            padding: 1rem 1.5rem;
+            margin-top: 1.5rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .donate-panel::before {
+            content: 'TRANSMISSION CHANNEL';
+            position: absolute;
+            top: 0.3rem; right: 1rem;
+            font-family: 'Orbitron', monospace;
+            font-size: 0.5rem;
+            letter-spacing: 0.3em;
+            color: var(--text-dim);
+        }
+
+        .donate-info {
+            display: flex;
+            flex-direction: column;
+            gap: 0.2rem;
+        }
+
+        .donate-label {
+            font-family: 'Orbitron', monospace;
+            font-size: 0.55rem;
+            letter-spacing: 0.3em;
+            color: var(--text-dim);
+            text-transform: uppercase;
+        }
+
+        .donate-value {
+            font-family: 'Orbitron', monospace;
+            font-size: 1rem;
+            color: var(--plasma);
+            letter-spacing: 0.1em;
+            text-shadow: 0 0 20px var(--plasma-dim);
+        }
+
+        .share-btn {
+            font-family: 'Orbitron', monospace;
+            font-size: 0.6rem;
+            letter-spacing: 0.2em;
+            padding: 0.5rem 1rem;
+            background: transparent;
+            color: var(--xenon);
+            border: 1px solid var(--xenon-dim);
+            cursor: none;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            text-decoration: none;
+        }
+
+        .share-btn:hover {
+            background: var(--xenon-dim);
+            box-shadow: 0 0 20px var(--xenon-dim);
+        }
+
+        /* Card image */
+        .card-image-wrap {
+            position: relative;
+            overflow: hidden;
+            max-height: 240px;
+        }
+
+        .card-image-wrap img {
+            width: 100%;
+            height: 240px;
+            object-fit: cover;
+            filter: brightness(0.7) saturate(0.8);
+            transition: all 0.5s;
+        }
+
+        .fundraiser:hover .card-image-wrap img {
+            filter: brightness(0.9) saturate(1.1);
+            transform: scale(1.02);
+        }
+
+        .card-image-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(0deg, var(--surface) 0%, transparent 50%);
+        }
+
+        /* ===== FOOTER ===== */
+        footer {
+            position: relative;
+            z-index: 10;
+            border-top: 1px solid var(--plasma-dim);
+            padding: 2rem;
+            text-align: center;
+            background: var(--void);
+        }
+
+        .footer-inner {
+            font-family: 'Orbitron', monospace;
+            font-size: 0.6rem;
+            letter-spacing: 0.3em;
+            color: var(--text-dim);
+            text-transform: uppercase;
+        }
+
+        .footer-inner span { color: var(--plasma); }
+
+        /* ===== LIGHT MODE ===== */
+        body.light-mode {
+            --plasma: #0066cc;
+            --plasma-dim: #0066cc40;
+            --plasma-glow: #0066cc15;
+            --xenon: #6600cc;
+            --xenon-dim: #6600cc30;
+            --void: #f0f4f8;
+            --deep: #e0e8f0;
+            --surface: #ffffff;
+            --surface2: #f8fbff;
+            --bio: #00aa00;
+            --bio-dim: #00aa0020;
+            --text: #1a2a3a;
+            --text-dim: #6a8aaa;
+            --grid-color: #0066cc08;
+        }
+
+        body.light-mode .background-blur {
+            display: none;
+        }
+
+        /* ===== UTILITY ANIMATIONS ===== */
+        @keyframes fade-in {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slide-up {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ===== FLOATING PARTICLES STYLE ===== */
+        .particle {
+            position: fixed;
+            pointer-events: none;
+            border-radius: 50%;
+            z-index: 3;
+        }
+
+        /* ===== SCROLLBAR ===== */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--void); }
+        ::-webkit-scrollbar-thumb { background: var(--plasma-dim); }
+        ::-webkit-scrollbar-thumb:hover { background: var(--plasma); }
+
+        @media (max-width: 768px) {
+            .status-bar { display: none; }
+            .card-head { flex-direction: column; }
+            .donate-panel { flex-direction: column; }
+            nav a { padding: 0 0.8rem; font-size: 0.6rem; }
+        }
+    </style>
+</head>
+<body class="dark-mode">
+
+    <canvas id="space-canvas"></canvas>
+    <div class="grid-overlay"></div>
+    <div class="scanlines"></div>
+
+    <div class="cursor-core" id="cursor-core"></div>
+    <div class="cursor-ring" id="cursor-ring"></div>
+
+    <!-- ===== HEADER ===== -->
+    <header>
+        <div class="header-content">
+            <div class="logo-cluster">
+                <div class="logo-hexagon">
+                    <svg viewBox="0 0 42 42" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <polygon points="21,2 38,11 38,31 21,40 4,31 4,11" stroke="#00fff7" stroke-width="0.8" stroke-opacity="0.5"/>
+                        <polygon points="21,7 33,14 33,28 21,35 9,28 9,14" stroke="#7b2fff" stroke-width="0.5" stroke-opacity="0.4"/>
+                    </svg>
+                    <div class="logo-inner"></div>
+                </div>
+                <div>
+                    <div class="logo-text">HELPHUB</div>
+                    <div class="logo-sub">Xenon Network · v4.2.0</div>
+                </div>
+            </div>
+
+            <div class="status-bar">
+                <div class="status-dot">
+                    <div class="dot"></div>
+                    <span>NETWORK ONLINE</span>
+                </div>
+                <div class="status-dot">
+                    <div class="dot warning"></div>
+                    <span>12 ACTIVE MISSIONS</span>
+                </div>
+                <div id="clock" style="font-family:'Orbitron',monospace;font-size:0.65rem;color:var(--plasma)"></div>
+            </div>
+
+            <button class="theme-toggle" id="theme-toggle">◐ LIGHT</button>
+        </div>
+    </header>
+
+    <!-- ===== NAV ===== -->
+    <nav>
+        <ul>
+            <li><a href="#hero">◈ HOME</a></li>
+            <li class="dropdown">
+                <a href="#">▾ SECTORS</a>
+                <div class="dropdown-content">
+                    <a href="#cat-missing">Missing Persons / Pets</a>
+                    <a href="#cat-medical">Medical Bills</a>
+                    <a href="#cat-repatriation">Repatriation</a>
+                    <a href="#cat-bail">Bail / Bond</a>
+                    <a href="#cat-education">Education Fees</a>
+                    <a href="#cat-disaster">Disaster Relief</a>
+                    <a href="#cat-legal">Legal Defense</a>
+                    <a href="#cat-business">Business Startup</a>
+                    <a href="#cat-creative">Creative Projects</a>
+                    <a href="#cat-animal">Animal Rescue</a>
+                    <a href="#cat-environmental">Environmental</a>
+                    <a href="#cat-sports">Sports / Teams</a>
+                    <a href="#cat-travel">Travel for Treatment</a>
+                    <a href="#cat-community">Community Events</a>
+                    <a href="#cat-wedding">Wedding / Honeymoon</a>
+                    <a href="#cat-memorial">Memorial / Funeral</a>
+                </div>
+            </li>
+            <li><a href="https://wa.me/yourwhatsappnumber">⊕ INITIATE MISSION</a></li>
+        </ul>
+    </nav>
+
+    <!-- ===== HERO ===== -->
+    <section class="hero" id="hero">
+        <div class="hero-tag">▸ Xenon Humanitarian Network · Est. 2024 ◂</div>
+        <h1>UNITE.<br><span>HELP.</span> HEAL.</h1>
+        <p>An advanced crowdfunding interface connecting those in need with those who can give — across every frontier.</p>
+        <div class="hero-actions">
+            <a href="#cat-missing" class="btn-primary">⊕ EXPLORE MISSIONS</a>
+            <a href="https://wa.me/yourwhatsappnumber" class="btn-secondary">▸ OPEN MISSION</a>
+        </div>
+    </section>
+
+    <!-- ===== MAIN ===== -->
+    <main>
+
+        <div class="section-header">
+            <div class="section-line"></div>
+            <div class="section-title">◈ Active Transmission Channels</div>
+            <div class="section-line right"></div>
+        </div>
+
+        <!-- FUNDRAISER 1 -->
+        <div id="cat-missing" class="fundraiser">
+            <div class="corner tl"></div><div class="corner tr"></div>
+            <div class="corner bl"></div><div class="corner br"></div>
+
+            <div class="card-head">
+                <div>
+                    <div class="card-category">Missing Persons / Pets</div>
+                    <h2>Help Find Lost Pet — Nairobi</h2>
+                </div>
+                <div class="urgency-badge">● URGENT</div>
+            </div>
+
+            <div class="card-body">
+                <div class="card-image-wrap">
+                    <img src="https://images.unsplash.com/photo-1587300003388-59208cc962cb?w=800&auto=format" alt="Lost dog search operation">
+                    <div class="card-image-overlay"></div>
+                </div>
+
+                <p style="margin-top:1.2rem;">My dog disappeared in Nairobi last week. Funds are urgently needed for printing flyers, fuel for search teams, and targeted online ads to reach more people across the region.</p>
+
+                <div class="progress-wrap">
+                    <div class="progress-meta">
+                        <span class="raised">KES 12,500 RAISED</span>
+                        <span>GOAL: KES 25,000</span>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-fill" style="width: 50%"></div>
+                    </div>
+                </div>
+
+                <div class="donate-panel">
+                    <div class="donate-info">
+                        <div class="donate-label">M-Pesa Transmission</div>
+                        <div class="donate-value">+254 700 123 456</div>
+                    </div>
+                    <a href="#cat-missing" class="share-btn">⊕ SHARE SIGNAL</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- FUNDRAISER 2 (template example) -->
+        <div id="cat-medical" class="fundraiser">
+            <div class="corner tl"></div><div class="corner tr"></div>
+            <div class="corner bl"></div><div class="corner br"></div>
+
+            <div class="card-head">
+                <div>
+                    <div class="card-category">Medical Bills</div>
+                    <h2>John's Emergency Surgery Fund</h2>
+                </div>
+                <div class="urgency-badge" style="background:rgba(255,107,0,0.15);color:var(--warning);border-color:rgba(255,107,0,0.3);">● CRITICAL</div>
+            </div>
+
+            <div class="card-body">
+                <p>John was involved in a road accident on Mombasa Road and requires immediate surgery. His family cannot cover the medical bills. Every contribution brings him closer to recovery and back to his family.</p>
+
+                <div class="progress-wrap">
+                    <div class="progress-meta">
+                        <span class="raised">KES 8,000 RAISED</span>
+                        <span>GOAL: KES 80,000</span>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-fill" style="width: 10%; background: linear-gradient(90deg, var(--warning), #ffaa00);"></div>
+                    </div>
+                </div>
+
+                <div class="donate-panel">
+                    <div class="donate-info">
+                        <div class="donate-label">M-Pesa Transmission</div>
+                        <div class="donate-value">+254 711 000 000</div>
+                    </div>
+                    <a href="#cat-medical" class="share-btn">⊕ SHARE SIGNAL</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- ADD MORE FUNDRAISER BLOCKS BELOW using the same structure -->
+
+    </main>
+
+    <!-- ===== FOOTER ===== -->
+    <footer>
+        <div class="footer-inner">
+            <span>HELPHUB</span> Xenon Network · Humanitarian Operations Command ·
+            Signal Range: <span>Global</span> · All transmissions verified
+        </div>
+    </footer>
+
+    <script>
+        // ===== CUSTOM CURSOR =====
+        const core = document.getElementById('cursor-core');
+        const ring = document.getElementById('cursor-ring');
+        let mx = 0, my = 0, rx = 0, ry = 0;
+
+        document.addEventListener('mousemove', e => {
+            mx = e.clientX; my = e.clientY;
+            core.style.left = mx + 'px';
+            core.style.top = my + 'px';
+        });
+
+        function animateRing() {
+            rx += (mx - rx) * 0.15;
+            ry += (my - ry) *.15;
+            ring.style.left = rx + 'px';
+            ring.style.top = ry + 'px';
+            requestAnimationFrame(animateRing);
+        }
+        animateRing();
+
+        document.querySelectorAll('a, button').forEach(el => {
+            el.addEventListener('mouseenter', () => {
+                ring.style.width = '50px';
+                ring.style.height = '50px';
+                ring.style.borderColor = 'var(--plasma)';
+            });
+            el.addEventListener('mouseleave', () => {
+                ring.style.width = '32px';
+                ring.style.height = '32px';
+                ring.style.borderColor = 'var(--plasma-dim)';
+            });
+        });
+
+        // ===== SPACE CANVAS =====
+        const canvas = document.getElementById('space-canvas');
+        const ctx = canvas.getContext('2d');
+        let W, H, stars = [], nebulae = [];
+
+        function resize() {
+            W = canvas.width = window.innerWidth;
+            H = canvas.height = window.innerHeight;
+        }
+
+        function initStars() {
+            stars = [];
+            for (let i = 0; i < 200; i++) {
+                stars.push({
+                    x: Math.random() * W,
+                    y: Math.random() * H,
+                    r: Math.random() * 1.5,
+                    speed: Math.random() * 0.3 + 0.05,
+                    opacity: Math.random(),
+                    pulse: Math.random() * Math.PI * 2,
+                    color: Math.random() > 0.85 ? '#7b2fff' : Math.random() > 0.7 ? '#00fff7' : '#ffffff'
+                });
+            }
+        }
+
+        function initNebulae() {
+            nebulae = [];
+            const colors = ['#00fff720', '#7b2fff15', '#39ff1410', '#00fff710'];
+            for (let i = 0; i < 5; i++) {
+                nebulae.push({
+                    x: Math.random() * W,
+                    y: Math.random() * H,
+                    rx: 150 + Math.random() * 250,
+                    ry: 100 + Math.random() * 200,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    speed: (Math.random() - 0.5) * 0.1
+                });
+            }
+        }
+
+        let t = 0;
+        function draw() {
+            ctx.clearRect(0, 0, W, H);
+
+            // Nebulae
+            nebulae.forEach(n => {
+                n.x += n.speed;
+                if (n.x > W + n.rx) n.x = -n.rx;
+                const grad = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, n.rx);
+                grad.addColorStop(0, n.color);
+                grad.addColorStop(1, 'transparent');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.ellipse(n.x, n.y, n.rx, n.ry, 0, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // Stars
+            t += 0.02;
+            stars.forEach(s => {
+                s.pulse += 0.03;
+                const op = 0.3 + 0.7 * Math.abs(Math.sin(s.pulse));
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                ctx.fillStyle = s.color.replace(')', `,${op})`).replace('rgb', 'rgba').replace('#ffffff', `rgba(255,255,255,${op})`);
+                // Quick color parse
+                if (s.color === '#00fff7') ctx.fillStyle = `rgba(0,255,247,${op})`;
+                else if (s.color === '#7b2fff') ctx.fillStyle = `rgba(123,47,255,${op})`;
+                else ctx.fillStyle = `rgba(255,255,255,${op})`;
+                ctx.fill();
+
+                // Twinkle cross on bright stars
+                if (s.r > 1.2) {
+                    ctx.strokeStyle = `rgba(0,255,247,${op * 0.3})`;
+                    ctx.lineWidth = 0.5;
+                    ctx.beginPath();
+                    ctx.moveTo(s.x - s.r * 3, s.y);
+                    ctx.lineTo(s.x + s.r * 3, s.y);
+                    ctx.moveTo(s.x, s.y - s.r * 3);
+                    ctx.lineTo(s.x, s.y + s.r * 3);
+                    ctx.stroke();
+                }
+
+                s.y += s.speed;
+                if (s.y > H) { s.y = 0; s.x = Math.random() * W; }
+            });
+
+            // Occasional shooting star
+            if (Math.random() < 0.002) {
+                const sx = Math.random() * W;
+                const sy = Math.random() * H * 0.5;
+                const grad2 = ctx.createLinearGradient(sx, sy, sx + 80, sy + 30);
+                grad2.addColorStop(0, 'rgba(0,255,247,0.8)');
+                grad2.addColorStop(1, 'transparent');
+                ctx.strokeStyle = grad2;
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(sx, sy);
+                ctx.lineTo(sx + 80, sy + 30);
+                ctx.stroke();
+            }
+
+            requestAnimationFrame(draw);
+        }
+
+        resize();
+        initStars();
+        initNebulae();
+        draw();
+        window.addEventListener('resize', () => { resize(); initStars(); initNebulae(); });
+
+        // ===== LIVE CLOCK =====
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('clock').textContent =
+                now.toUTCString().slice(17, 25) + ' UTC';
+        }
+        updateClock();
+        setInterval(updateClock, 1000);
+
+        // ===== THEME TOGGLE =====
+        const body = document.body;
+        const toggle = document.getElementById('theme-toggle');
+        toggle.addEventListener('click', () => {
+            body.classList.toggle('dark-mode');
+            body.classList.toggle('light-mode');
+            toggle.textContent = body.classList.contains('light-mode') ? '◑ DARK' : '◐ LIGHT';
+        });
+
+        // ===== SMOOTH SCROLL =====
+        document.querySelectorAll('a[href^="#"]').forEach(a => {
+            a.addEventListener('click', e => {
+                const target = document.querySelector(a.getAttribute('href'));
+                if (target) {
+                    e.preventDefault();
+                    target.scrollIntoView({ behavior: 'smooth' });
+                }
+            });
+        });
+
+        // ===== PROGRESS BAR ANIMATION ON SCROLL =====
+        const observer = new IntersectionObserver(entries => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const fill = entry.target.querySelector('.progress-fill');
+                    if (fill) {
+                        const w = fill.style.width;
+                        fill.style.width = '0%';
+                        setTimeout(() => fill.style.width = w, 200);
+                    }
+                }
+            });
+        }, { threshold: 0.3 });
+
+        document.querySelectorAll('.fundraiser').forEach(card => observer.observe(card));
+    </script>
+</body>
+</html>
